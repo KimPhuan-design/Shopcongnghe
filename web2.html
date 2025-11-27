@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Website Bán Hàng</title>
+
+<style>
+body { font-family: Arial, sans-serif; margin: 0; background: #eef3ff; }
+
+/* ===== HEADER ===== */
+header {
+    background: #0057ff;
+    padding: 15px;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+header .right { display: flex; gap: 20px; }
+
+/* ===== FORM ===== */
+.form-box {
+    width: 350px;
+    margin: 60px auto;
+    padding: 25px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 0 10px #00000020;
+}
+.form-box input {
+    width: 100%; padding: 10px; margin: 8px 0;
+    border: 1px solid #bbb; border-radius: 5px;
+}
+button { cursor: pointer; }
+
+/* ===== PRODUCT LIST ===== */
+#productPage { padding: 20px; display: none; }
+.products {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px;
+}
+.item {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 0 8px #00000022;
+    text-align: center;
+}
+.item img {
+    width: 100%; height: 130px; object-fit: cover;
+}
+
+/* ===== CART ===== */
+#cartBox {
+    position: fixed;
+    top: 80px; right: 10px;
+    width: 320px;
+    background: white;
+    box-shadow: 0 0 10px #00000030;
+    border-radius: 10px;
+    padding: 15px;
+    display: none;
+}
+.deleteBtn {
+    background: red; color: white; border: none;
+    padding: 5px 8px; font-size: 12px; border-radius: 4px;
+}
+
+/* ===== CHECKOUT ===== */
+#checkoutPage {
+    display: none;
+    width: 400px;
+    margin: 30px auto;
+    padding: 25px;
+    background: white;
+    border-radius: 10px;
+    box-shadow: 0 0 10px #00000022;
+}
+#checkoutPage input {
+    width: 100%; padding: 10px; margin: 8px 0;
+    border: 1px solid #bbb; border-radius: 5px;
+}
+
+/* ===== ADD TO CART & PAYMENT NOTIFICATION ===== */
+#notifyAdd, #notifyPay {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #00c12d;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    display: none;
+    box-shadow: 0 0 10px #00000040;
+    z-index: 9999;
+    animation: fadeInOut 2s ease;
+}
+@keyframes fadeInOut {
+    0% { opacity: 0; transform: translateY(-10px); }
+    20% { opacity: 1; transform: translateY(0); }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-10px); }
+}
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATIONS -->
+<div id="notifyAdd">Đã thêm vào giỏ hàng!</div>
+<div id="notifyPay"></div>
+
+<header>
+    <h2>SHOP CÔNG NGHỆ</h2>
+    <div class="right">
+        <div id="userInfo"></div>
+        <button onclick="toggleCart()">🛒 Giỏ hàng</button>
+        <button onclick="logout()">Đăng xuất</button>
+    </div>
+</header>
+
+<!-- ===== LOGIN ===== -->
+<div id="loginPage" class="form-box">
+    <h2>Đăng nhập</h2>
+    <input id="loginEmail" type="email" placeholder="Email">
+    <input id="loginPassword" type="password" placeholder="Mật khẩu">
+    <button onclick="login()">Đăng nhập</button>
+    <p>Chưa có tài khoản? <a href="#" onclick="showRegister()">Đăng ký</a></p>
+</div>
+
+<!-- ===== REGISTER ===== -->
+<div id="registerPage" class="form-box" style="display:none">
+    <h2>Đăng ký</h2>
+    <input id="regEmail" type="email" placeholder="Email">
+    <input id="regPassword" type="password" placeholder="Mật khẩu">
+    <input id="regPassword2" type="password" placeholder="Nhập lại mật khẩu">
+    <button onclick="register()">Tạo tài khoản</button>
+    <p>Đã có tài khoản? <a href="#" onclick="showLogin()">Đăng nhập</a></p>
+</div>
+
+<!-- ===== PRODUCT PAGE ===== -->
+<div id="productPage">
+    <h2 style="text-align:center">DANH SÁCH SẢN PHẨM</h2>
+    <div class="products" id="productList"></div>
+</div>
+
+<!-- ===== CART ===== -->
+<div id="cartBox">
+    <h3>Giỏ hàng</h3>
+    <table id="cartTable"></table>
+    <hr>
+    <button style="width:100%; padding:10px; background:#0057ff; color:white; border:none; border-radius:5px"
+            onclick="goCheckout()">Thanh toán</button>
+</div>
+
+<!-- ===== CHECKOUT ===== -->
+<div id="checkoutPage">
+    <h2>Thanh toán</h2>
+
+    <label>Họ và tên:</label>
+    <input type="text" id="fullName" placeholder="Nhập họ tên">
+
+    <label>Số điện thoại:</label>
+    <input type="text" id="phone" placeholder="Nhập số điện thoại">
+
+    <label>Địa chỉ:</label>
+    <input type="text" id="address" placeholder="Nhập địa chỉ">
+
+    <h3>Chi phí</h3>
+    <p id="billTotal"></p>
+    <p id="billTax"></p>
+    <p id="billShip"></p>
+    <p id="billFinal" style="font-weight:bold"></p>
+
+    <button onclick="pay()" 
+        style="width:100%; padding:10px; background:#00c12d; color:white; border:none; border-radius:5px;">
+        Thanh toán
+    </button>
+</div>
+
+<script>
+/* ================= ACCOUNT ================= */
+function showLogin() { loginPage.style.display="block"; registerPage.style.display="none"; }
+function showRegister() { loginPage.style.display="none"; registerPage.style.display="block"; }
+
+function register() {
+    let email=regEmail.value, p1=regPassword.value, p2=regPassword2.value;
+    if(!email.includes("@")) return alert("Email không hợp lệ");
+    if(p1!==p2) return alert("Mật khẩu không giống nhau");
+    localStorage.setItem("account", JSON.stringify({email,pass:p1}));
+    alert("Đăng ký thành công!"); showLogin();
+}
+
+function login() {
+    let acc=JSON.parse(localStorage.getItem("account"));
+    if(!acc) return alert("Chưa có tài khoản!");
+    if(loginEmail.value===acc.email && loginPassword.value===acc.pass){
+        localStorage.setItem("logged","yes");
+        loginPage.style.display="none"; productPage.style.display="block";
+        userInfo.innerText=acc.email; renderProducts();
+    } else { alert("Sai thông tin!"); }
+}
+
+function logout(){ localStorage.removeItem("logged"); location.reload(); }
+
+/* ================= PRODUCTS ================= */
+const products=[
+{id:1,name:"Máy tính Dell",price:15000000,img:"https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?&w=400"},
+{id:2,name:"Laptop HP",price:12000000,img:"https://images.unsplash.com/photo-1751257983922-a627088d4c21?&w=400"},
+{id:3,name:"PC Văn Phòng STAR",price:6889000,img:"sanpham1.jpg"},
+{id:4,name:"PC Gaming STAR Relaw",price:12000000,img:"https://images.unsplash.com/photo-1700427296131-0cc4c4610fc6?&w=400"},
+{id:5,name:"Card ELSA GT 740",price:1120000,img:"https://images.unsplash.com/photo-1700427296131-0cc4c4610fc6?&w=400"},
+{id:6,name:"Laptop Asus",price:9500000,img:"https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?&w=400"},
+];
+
+function renderProducts(){
+    let html="";
+    products.forEach(p=>{
+        html+=`<div class="item">
+            <img src="${p.img}">
+            <h4>${p.name}</h4>
+            <p>${p.price.toLocaleString()} đ</p>
+            <button onclick="addToCart(${p.id})">Thêm giỏ hàng</button>
+        </div>`;
+    });
+    productList.innerHTML=html;
+}
+
+/* ================= CART ================= */
+let cart=JSON.parse(localStorage.getItem("cart"))||[];
+
+function showNotify(id){ let n=document.getElementById(id); n.style.display="block"; setTimeout(()=>n.style.display="none",2000); }
+
+function addToCart(id){
+    let p=products.find(x=>x.id===id);
+    cart.push(p);
+    localStorage.setItem("cart",JSON.stringify(cart));
+    renderCart(); showNotify("notifyAdd");
+}
+
+function renderCart(){
+    cart=JSON.parse(localStorage.getItem("cart"))||[];
+    let html="";
+    if(cart.length===0) html="<tr><td>Giỏ hàng trống</td></tr>";
+    else{
+        html="<tr><th>SP</th><th>Giá</th><th>Xoá</th></tr>";
+        cart.forEach((p,i)=>{html+=`<tr><td>${p.name}</td><td>${p.price.toLocaleString()}</td><td><button class="deleteBtn" onclick="deleteItem(${i})">X</button></td></tr>`});
+    }
+    cartTable.innerHTML=html;
+}
+
+function deleteItem(i){ cart.splice(i,1); localStorage.setItem("cart",JSON.stringify(cart)); renderCart(); }
+function toggleCart(){ cartBox.style.display = cartBox.style.display==="none"?"block":"none"; }
+
+/* ========== CHECKOUT ========== */
+function goCheckout(){
+    cartBox.style.display="none"; checkoutPage.style.display="block";
+    let total=cart.reduce((a,b)=>a+b.price,0); let tax=total*0.1; let ship=30000; let final=total+tax+ship;
+    billTotal.innerText="Tổng tiền: "+total.toLocaleString()+" đ";
+    billTax.innerText="Thuế (10%): "+tax.toLocaleString()+" đ";
+    billShip.innerText="Phí vận chuyển: 30,000 đ";
+    billFinal.innerText="Tổng thanh toán: "+final.toLocaleString()+" đ";
+}
+
+function pay(){
+    const nameVal=document.getElementById("fullName").value.trim();
+    const phoneVal=document.getElementById("phone").value.trim();
+    const addressVal=document.getElementById("address").value.trim();
+    if(!nameVal) return alert("Vui lòng nhập họ tên");
+    if(!/^[0-9]{10}$/.test(phoneVal)) return alert("Số điện thoại phải đủ 10 số");
+    if(!addressVal) return alert("Vui lòng nhập địa chỉ");
+
+    let total=cart.reduce((a,b)=>a+b.price,0);
+    let tax=total*0.1; let ship=30000; let final=total+tax+ship;
+    let info=`Thanh toán thành công!\nHọ tên: ${nameVal}\nSĐT: ${phoneVal}\nĐịa chỉ: ${addressVal}\nTổng tiền: ${total.toLocaleString()} đ\nThuế: ${tax.toLocaleString()} đ\nPhí ship: ${ship.toLocaleString()} đ\nTổng thanh toán: ${final.toLocaleString()} đ`;
+    document.getElementById("notifyPay").innerText=info;
+    showNotify("notifyPay");
+
+    cart=[]; localStorage.setItem("cart",JSON.stringify([]));
+    checkoutPage.style.display="none"; productPage.style.display="block";
+    renderCart();
+}
+
+/* ===== AUTO LOGIN ===== */
+if(localStorage.getItem("logged")==="yes"){loginPage.style.display="none"; productPage.style.display="block"; userInfo.innerText=JSON.parse(localStorage.getItem("account")).email; renderProducts();}
+renderCart();
+
+</script>
+</body>
+</html>
+
